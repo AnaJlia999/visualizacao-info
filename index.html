@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Saúde Pública e Epidemilogia</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <link href="https://maxcdn.bootstrapcdn.com/font-awesome/4.3.0/css/font-awesome.min.css" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
+
+    <script src="https://d3js.org/d3.v4.js"></script>
+    <script src="https://d3js.org/d3-scale-chromatic.v1.min.js"></script>
+    <script src="https://d3js.org/d3-geo-projection.v2.min.js"></script>
+
+</head>
+
+<body>
+
+
+<div class="container-fluid mt-4">
+
+    <div class="row">
+
+
+        <!-- FILTROS -->
+        <div class="col-md-2">
+
+
+            <div class="grid p-3 shadow-sm">
+
+                <h2 class="grid-title">
+                    <i class="fa fa-filter"></i> Filtros
+                </h2>
+
+                <hr>
+
+                <h5>Doenças</h5>
+
+                <select class="form-control">
+                    <option selected>Selecione uma doença</option>
+                    <option>Dengue</option>
+                    <option>Covid-19</option>
+                    <option>Zika</option>
+                    <option>Chikungunya</option>
+                </select>
+
+                <br>
+
+                <h5>Estado</h5>
+
+                <select class="form-control">
+                    <option selected>Selecione um estado</option>
+                    <option>São Paulo</option>
+                    <option>Minas Gerais</option>
+                    <option>Rio de Janeiro</option>
+                    <option>Bahia</option>
+                    <option>Paraná</option>
+                </select>
+
+                <br>
+                <h5>Período</h5>
+                <div class="row">
+                <div class="col-sm-6 col-lg-5 mb-3">
+                <label>Ano inicial</label>
+
+                <select class="form-control">
+                    <option>2020</option>
+                    <option>2021</option>
+                    <option>2022</option>
+                    <option>2023</option>
+                    <option>2024</option>
+                    <option>2025</option>
+                </select>
+
+                </div>
+                <div class="col-sm-6 col-lg-5">
+                <label>Ano final</label>
+                <select class="form-control">
+                    <option>2020</option>
+                    <option>2021</option>
+                    <option>2022</option>
+                    <option>2023</option>
+                    <option>2024</option>
+                    <option>2025</option>
+                </select>
+
+                </div>
+
+            </div>
+            </div>
+
+
+        </div>
+
+        <!-- MAPA -->
+        <div class="col-md-5">
+
+
+            <div class="card shadow-sm">
+
+                <div class="card-header">
+                    Mapa de Incidência - Brasil
+                </div>
+
+
+                <div class="card-body text-center">
+
+                    <svg id="mapa_brasil"
+                         width="500"
+                         height="400">
+                    </svg>
+
+
+                </div>
+
+
+            </div>
+
+
+        </div>
+
+
+    </div>
+
+</div>
+
+
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.min.js"></script>
+
+
+
+<script>
+
+
+var svg = d3.select("#mapa_brasil"),
+    width = +svg.attr("width"),
+    height = +svg.attr("height");
+
+
+// Projeção Brasil
+var projection = d3.geoMercator()
+    .center([-54, -15])
+    .scale(600)
+    .translate([
+        width / 2,
+        height / 2
+    ]);
+
+
+
+var path = d3.geoPath()
+    .projection(projection);
+
+
+
+// Dados exemplo
+var data = new Map([
+
+    ["Acre",906876],
+    ["Alagoas",3365351],
+    ["Amapá",877613],
+    ["Amazonas",4269995],
+    ["Bahia",14985284],
+    ["Ceará",9240580],
+    ["Distrito Federal",3094325],
+    ["Espírito Santo",4108508],
+    ["Goiás",7206589],
+    ["Maranhão",7153262],
+    ["Mato Grosso",3658813],
+    ["Mato Grosso do Sul",2839188],
+    ["Minas Gerais",21411923],
+    ["Pará",8777124],
+    ["Paraíba",4059905],
+    ["Paraná",11597484],
+    ["Pernambuco",9674793],
+    ["Piauí",3289290],
+    ["Rio de Janeiro",17463349],
+    ["Rio Grande do Norte",3560903],
+    ["Rio Grande do Sul",11466630],
+    ["Rondônia",1815278],
+    ["Roraima",652713],
+    ["Santa Catarina",7762154],
+    ["São Paulo",46649132],
+    ["Sergipe",2338474],
+    ["Tocantins",1607363]
+
+]);
+
+
+
+// Escala
+var colorScale = d3.scaleThreshold()
+
+    .domain([
+        1000000,
+        3000000,
+        5000000,
+        10000000,
+        20000000,
+        40000000
+    ])
+
+    .range(d3.schemeBlues[7]);
+
+
+
+
+// GeoJSON
+
+d3.json(
+"https://raw.githubusercontent.com/codeforamerica/click_that_hood/master/public/data/brazil-states.geojson",
+
+function(error, brasil){
+
+
+    if(error){
+        console.log(error);
+        return;
+    }
+
+
+
+    svg.append("g")
+
+    .selectAll("path")
+
+    .data(brasil.features)
+
+    .enter()
+
+    .append("path")
+
+    .attr("d", path)
+
+    .attr("stroke","#fff")
+
+    .attr("stroke-width",1)
+
+    .attr("fill",function(d){
+
+
+        var valor = data.get(
+            d.properties.name
+        ) || 0;
+
+
+        return colorScale(valor);
+
+
+    });
+
+
+});
+
+
+
+</script>
+
+
+</body>
+</html>
