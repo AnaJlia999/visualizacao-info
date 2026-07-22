@@ -39,3 +39,56 @@ h5 {
 .padding {
     height: 25px;
 }
+.tooltip {
+    position: absolute;
+    background: white;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    padding: 10px;
+    box-shadow: 0px 2px 8px rgba(0,0,0,0.2);
+    pointer-events: none;
+    opacity: 0;
+    font-family: Arial;
+    font-size: 14px;
+}
+
+.estado {
+    cursor: pointer;
+}
+.linha-hover {
+    stroke: #777;
+    stroke-width: 1;
+    stroke-dasharray: 4;
+}
+
+.ponto-hover {
+    stroke: white;
+    stroke-width: 2;
+}
+
+.estatistica{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:12px;
+}
+
+.estatistica i{
+    width:35px;
+    font-size:24px;
+}
+
+.estatistica h3{
+    margin:0;
+    font-size:24px;
+}
+
+.estatistica h4,
+.estatistica h5{
+    margin:0;
+    font-size:18px;
+}
+
+.estatistica small{
+    font-size:12px;
+}

@@ -11,7 +11,7 @@
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
 
-    <script src="https://d3js.org/d3.v4.js"></script>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
     <script src="https://d3js.org/d3-scale-chromatic.v1.min.js"></script>
     <script src="https://d3js.org/d3-geo-projection.v2.min.js"></script>
 
@@ -19,17 +19,14 @@
 
 <body>
 
-
 <div class="container-fluid mt-4">
 
     <div class="row">
 
-
         <!-- FILTROS -->
         <div class="col-md-2">
 
-
-            <div class="grid p-3 shadow-sm">
+            <div class="grid p-3 shadow-sm h-100">
 
                 <h2 class="grid-title">
                     <i class="fa fa-filter"></i> Filtros
@@ -39,94 +36,140 @@
 
                 <h5>Doenças</h5>
 
-                <select class="form-control">
+                <select id="filtroDoenca" class="form-control">
                     <option selected>Selecione uma doença</option>
-                    <option>Dengue</option>
-                    <option>Covid-19</option>
-                    <option>Zika</option>
-                    <option>Chikungunya</option>
                 </select>
 
                 <br>
 
                 <h5>Estado</h5>
 
-                <select class="form-control">
+                <select id="filtroEstado" class="form-control">
                     <option selected>Selecione um estado</option>
-                    <option>São Paulo</option>
-                    <option>Minas Gerais</option>
-                    <option>Rio de Janeiro</option>
-                    <option>Bahia</option>
-                    <option>Paraná</option>
                 </select>
 
                 <br>
+
                 <h5>Período</h5>
+
                 <div class="row">
-                <div class="col-sm-6 col-lg-5 mb-3">
-                <label>Ano inicial</label>
 
-                <select class="form-control">
-                    <option>2020</option>
-                    <option>2021</option>
-                    <option>2022</option>
-                    <option>2023</option>
-                    <option>2024</option>
-                    <option>2025</option>
-                </select>
+                    <div class="col-6">
 
-                </div>
-                <div class="col-sm-6 col-lg-5">
-                <label>Ano final</label>
-                <select class="form-control">
-                    <option>2020</option>
-                    <option>2021</option>
-                    <option>2022</option>
-                    <option>2023</option>
-                    <option>2024</option>
-                    <option>2025</option>
-                </select>
+                        <label>Ano inicial</label>
+
+                        <select id="anoInicial" class="form-control"></select>
+
+                    </div>
+
+                    <div class="col-6">
+
+                        <label>Ano final</label>
+
+                        <select id="anoFinal" class="form-control"></select>
+
+                    </div>
 
                 </div>
 
             </div>
+
+        </div>
+
+        <!-- CONTEÚDO -->
+        <div class="col-md-10">
+
+            <!-- PRIMEIRA LINHA -->
+            <div class="row mb-4">
+
+                <!-- MAPA -->
+                <div class="col-md-6">
+
+                    <div class="card shadow-sm">
+
+                        <div class="card-header">
+                            Mapa de Incidência - Brasil
+                        </div>
+
+                        <div class="card-body text-center">
+
+                            <svg id="mapa_brasil"
+                                 width="500"
+                                 height="400">
+                            </svg>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- CASOS -->
+                <div class="col-md-6">
+
+                    <div class="card shadow-sm">
+
+                        <div class="card-header">
+                            Linha do Tempo - Casos
+                        </div>
+
+                        <div class="card-body text-center">
+
+                            <svg id="linha_tempo"
+                                 width="500"
+                                 height="400">
+                            </svg>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+<!-- SEGUNDA LINHA -->
+<div class="row">
+
+    <!-- MORTES -->
+    <div class="col-md-6">
+
+        <div class="card shadow-sm">
+
+            <div class="card-header">
+                Número de Mortes
+            </div>
+
+            <div class="card-body text-center">
+
+                <svg id="mortes"
+                     width="500"
+                     height="400">
+                </svg>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Casos × Cobertura Vacinal -->
+    <div class="col-md-6">
+
+        <div class="card shadow-sm h-100">
+
+            <div class="card-header">
+                Casos × Cobertura Vacinal
             </div>
 
 
         </div>
-
-        <!-- MAPA -->
-        <div class="col-md-5">
-
-
-            <div class="card shadow-sm">
-
-                <div class="card-header">
-                    Mapa de Incidência - Brasil
-                </div>
-
-
-                <div class="card-body text-center">
-
-                    <svg id="mapa_brasil"
-                         width="500"
-                         height="400">
-                    </svg>
-
-
-                </div>
-
-
-            </div>
-
-
-        </div>
-
 
     </div>
 
 </div>
 
+<div id="tooltip" class="tooltip"></div>
 
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
@@ -138,129 +181,1041 @@
 
 
 <script>
+    let dados;
+    let brasil;
 
+    const svg = d3.select("#mapa_brasil"),
+        width = +svg.attr("width"),
+        height = +svg.attr("height");
 
-var svg = d3.select("#mapa_brasil"),
-    width = +svg.attr("width"),
-    height = +svg.attr("height");
+    const projection = d3.geoMercator()
+        .center([-54, -15])
+        .scale(600)
+        .translate([width / 2, height / 2]);
 
+    const path = d3.geoPath()
+        .projection(projection);
 
-// Projeção Brasil
-var projection = d3.geoMercator()
-    .center([-54, -15])
-    .scale(600)
-    .translate([
-        width / 2,
-        height / 2
-    ]);
+    Promise.all([
 
+        d3.dsv(";", "doencas.csv", function(d){
+            d.Ano = +d.Ano;
+            d.Casos = +d.Casos;
+            d.Mortes = +d.Mortes;
+            d.Populacao = +d.Populacao;
+            d.Taxa_Incidencia_100mil = +d.Taxa_Incidencia_100mil;
 
+            return d;
 
-var path = d3.geoPath()
-    .projection(projection);
+        }),
 
+        d3.json("https://raw.githubusercontent.com/codeforamerica/click_that_hood/master/public/data/brazil-states.geojson")
 
+    ]).then(function([csv, geo]){
 
-// Dados exemplo
-var data = new Map([
+        dados = csv;
+        brasil = geo;
 
-    ["Acre",906876],
-    ["Alagoas",3365351],
-    ["Amapá",877613],
-    ["Amazonas",4269995],
-    ["Bahia",14985284],
-    ["Ceará",9240580],
-    ["Distrito Federal",3094325],
-    ["Espírito Santo",4108508],
-    ["Goiás",7206589],
-    ["Maranhão",7153262],
-    ["Mato Grosso",3658813],
-    ["Mato Grosso do Sul",2839188],
-    ["Minas Gerais",21411923],
-    ["Pará",8777124],
-    ["Paraíba",4059905],
-    ["Paraná",11597484],
-    ["Pernambuco",9674793],
-    ["Piauí",3289290],
-    ["Rio de Janeiro",17463349],
-    ["Rio Grande do Norte",3560903],
-    ["Rio Grande do Sul",11466630],
-    ["Rondônia",1815278],
-    ["Roraima",652713],
-    ["Santa Catarina",7762154],
-    ["São Paulo",46649132],
-    ["Sergipe",2338474],
-    ["Tocantins",1607363]
+        popularFiltros();
 
-]);
+        desenharMapa(dados);
 
+        d3.selectAll("select")
+            .on("change", atualizarDashboard);
 
+    })
+    .catch(function(error){
 
-// Escala
-var colorScale = d3.scaleThreshold()
-
-    .domain([
-        1000000,
-        3000000,
-        5000000,
-        10000000,
-        20000000,
-        40000000
-    ])
-
-    .range(d3.schemeBlues[7]);
-
-
-
-
-// GeoJSON
-
-d3.json(
-"https://raw.githubusercontent.com/codeforamerica/click_that_hood/master/public/data/brazil-states.geojson",
-
-function(error, brasil){
-
-
-    if(error){
-        console.log(error);
-        return;
-    }
-
-
-
-    svg.append("g")
-
-    .selectAll("path")
-
-    .data(brasil.features)
-
-    .enter()
-
-    .append("path")
-
-    .attr("d", path)
-
-    .attr("stroke","#fff")
-
-    .attr("stroke-width",1)
-
-    .attr("fill",function(d){
-
-
-        var valor = data.get(
-            d.properties.name
-        ) || 0;
-
-
-        return colorScale(valor);
-
+        console.error(error);
 
     });
 
 
-});
+    function popularFiltros(){
+
+        const doencas = [...new Set(dados.map(d => d.Doenca))].sort();
+
+        const estados = [...new Set(dados.map(d => d.Estado))].sort();
+
+        const anos = [...new Set(dados.map(d => d.Ano))].sort();
+
+        d3.select("#filtroDoenca")
+            .append("option")
+            .text("Todas");
+
+        doencas.forEach(function(d){
+
+            d3.select("#filtroDoenca")
+                .append("option")
+                .attr("value", d)
+                .text(d);
+
+        });
+
+        d3.select("#filtroEstado")
+            .append("option")
+            .text("Todos");
+
+        estados.forEach(function(d){
+
+            d3.select("#filtroEstado")
+                .append("option")
+                .attr("value", d)
+                .text(d);
+
+        });
+
+        anos.forEach(function(ano){
+
+            d3.select("#anoInicial")
+                .append("option")
+                .attr("value", ano)
+                .text(ano);
+
+            d3.select("#anoFinal")
+                .append("option")
+                .attr("value", ano)
+                .text(ano);
+
+        });
+
+        d3.select("#anoInicial").property("value", anos[0]);
+        d3.select("#anoFinal").property("value", anos[anos.length-1]);
+
+    }
+
+    function obterFiltros(){
+
+        let anoInicial = +d3.select("#anoInicial").property("value");
+        let anoFinal = +d3.select("#anoFinal").property("value");
+
+        if (anoInicial > anoFinal) {
+            anoFinal = anoInicial;
+            d3.select("#anoFinal").property("value", anoFinal);
+        }
+
+        return {
+            doenca: d3.select("#filtroDoenca").property("value"),
+            estado: d3.select("#filtroEstado").property("value"),
+            anoInicial: anoInicial,
+            anoFinal: anoFinal
+        };
+
+    }
+
+    function atualizarDashboard(){
+
+        const filtros = obterFiltros();
+
+        atualizarMapa(filtros);
+
+        atualizarLinhaTempo(filtros);
+        // atualizarGraficoBarras(filtros);
+        // atualizarPainelEstatistico(filtros);
+
+    }
 
 
+    function atualizarMapa(filtros){
+
+        const filtrado = dados.filter(function(d){
+
+            return (filtros.doenca === "Todas" || d.Doenca === filtros.doenca) &&
+                d.Ano >= filtros.anoInicial &&
+                d.Ano <= filtros.anoFinal;
+
+        });
+
+        desenharMapa(filtrado);
+
+    }
+
+    function desenharMapa(dadosMapa){
+
+        svg.selectAll("*").remove();
+
+
+        // Calcula incidência média por estado
+        const incidencia = d3.rollup(
+
+            dadosMapa,
+
+            v => d3.mean(v, d => d.Taxa_Incidencia_100mil),
+
+            d => d.Estado
+
+        );
+
+
+        // Calcula total de mortes por estado
+        const mortes = d3.rollup(
+
+            dadosMapa,
+
+            v => d3.sum(v, d => d.Mortes),
+
+            d => d.Estado
+
+        );
+
+
+        const valores = Array.from(incidencia.values());
+
+
+        const colorScale = d3.scaleQuantize()
+
+            .domain([
+
+                d3.min(valores),
+
+                d3.max(valores)
+
+            ])
+
+            .range(d3.schemeReds[7]);
+
+
+
+        const tooltip = d3.select("#tooltip");
+
+
+
+        svg.append("g")
+
+            .selectAll("path")
+
+            .data(brasil.features)
+
+            .enter()
+
+            .append("path")
+
+            .attr("class", "estado")
+
+            .attr("d", path)
+
+            .attr("stroke", "#fff")
+
+            .attr("stroke-width", 1)
+
+
+            .attr("fill", function(d){
+
+
+                const valor = incidencia.get(d.properties.name);
+
+
+                if(valor == null){
+
+                    return "#e5e5e5";
+
+                }
+
+
+                return colorScale(valor);
+
+
+            })
+
+
+            // Mouse entrou no estado
+            .on("mouseover", function(event, d){
+
+
+                const nomeEstado = d.properties.name;
+
+
+                const valorIncidencia = incidencia.get(nomeEstado);
+
+
+                const valorMortes = mortes.get(nomeEstado);
+
+
+
+                tooltip
+
+                    .style("opacity", 1)
+
+                    .html(`
+
+                        <strong>${nomeEstado}</strong>
+
+                        <br><br>
+
+                        <b>Incidência:</b>
+
+                        <br>
+
+                        ${
+                            valorIncidencia != null
+
+                            ? valorIncidencia.toFixed(2) + 
+                            " casos / 100 mil habitantes"
+
+                            : "Sem dados"
+
+                        }
+
+
+                        <br><br>
+
+
+                        <b>Mortes:</b>
+
+                        <br>
+
+                        ${
+                            valorMortes != null
+
+                            ? valorMortes.toLocaleString("pt-BR")
+
+                            : "Sem dados"
+
+                        }
+
+
+                    `);
+
+
+
+                // destaca o estado
+
+                d3.select(this)
+
+                    .attr("stroke", "#000")
+
+                    .attr("stroke-width", 2);
+
+
+
+            })
+
+
+            // movimenta tooltip
+
+            .on("mousemove", function(event){
+
+
+                tooltip
+
+                    .style(
+
+                        "left",
+
+                        (event.pageX + 15) + "px"
+
+                    )
+
+                    .style(
+
+                        "top",
+
+                        (event.pageY + 15) + "px"
+
+                    );
+
+
+            })
+
+
+            // saiu do estado
+
+            .on("mouseout", function(){
+
+
+                tooltip
+
+                    .style("opacity", 0);
+
+
+
+                d3.select(this)
+
+                    .attr("stroke", "#fff")
+
+                    .attr("stroke-width", 1);
+
+
+            });
+
+
+
+        // Legenda
+
+        const legenda = svg.append("g")
+
+            .attr("transform", "translate(20,250)");
+
+
+
+        const cores = colorScale.range();
+
+
+
+        cores.forEach(function(cor, i){
+
+
+            legenda.append("rect")
+
+                .attr("x", 0)
+
+                .attr("y", i * 25)
+
+                .attr("width", 18)
+
+                .attr("height", 18)
+
+                .attr("fill", cor)
+
+                .attr("stroke", "#999");
+
+
+
+            const faixa = colorScale.invertExtent(cor);
+
+
+
+            legenda.append("text")
+
+                .attr("x", 28)
+
+                .attr("y", i * 25 + 13)
+
+                .style("font-size", "12px")
+
+                .text(
+
+                    Math.round(faixa[0]) +
+
+                    " - " +
+
+                    Math.round(faixa[1])
+
+                );
+
+
+        });
+
+
+    }
+
+    function atualizarLinhaTempo(filtros){
+
+
+        const filtrado = dados.filter(function(d){
+
+
+            return (
+
+                (filtros.estado === "Todos" ||
+                d.Estado === filtros.estado)
+
+                &&
+
+                (filtros.doenca === "Todas" ||
+                d.Doenca === filtros.doenca)
+
+            );
+
+
+        });
+
+
+
+        desenharLinhaTempo(filtrado);
+        desenharLinhaMortes(filtrado)
+
+    }
+    
+    function desenharLinhaTempo(dadosLinha){
+
+
+        const svg = d3.select("#linha_tempo");
+
+
+        const width = +svg.attr("width");
+
+        const height = +svg.attr("height");
+
+
+        const margin = {
+            top: 50,
+            right: 40,
+            bottom: 50,
+            left: 70
+        };
+
+
+        svg.selectAll("*").remove();
+
+
+
+        const g = svg.append("g")
+
+            .attr(
+                "transform",
+                `translate(${margin.left},${margin.top})`
+            );
+
+
+
+        const largura = width - margin.left - margin.right;
+
+        const altura = height - margin.top - margin.bottom;
+
+
+
+        // Agrupar casos por ano
+
+        const casosPorAno = d3.rollups(
+
+            dadosLinha,
+
+            v => d3.sum(v, d => d.Casos),
+
+            d => d.Ano
+
+        )
+
+        .map(d => ({
+
+            ano: d[0],
+
+            casos: d[1]
+
+        }))
+
+        .sort((a,b)=>a.ano-b.ano);
+
+
+
+        if(casosPorAno.length === 0)
+            return;
+
+
+
+        // Escala X
+
+        const x = d3.scaleLinear()
+
+            .domain([
+
+                d3.min(casosPorAno,d=>d.ano),
+
+                d3.max(casosPorAno,d=>d.ano)
+
+            ])
+
+            .range([0,largura]);
+
+
+
+        // Escala Y
+
+        const y = d3.scaleLinear()
+
+            .domain([
+
+                0,
+
+                d3.max(casosPorAno,d=>d.casos)
+
+            ])
+
+            .nice()
+
+            .range([altura,0]);
+
+
+
+
+        // Eixo X
+
+    const eixoX = g.append("g")
+
+        .attr(
+            "transform",
+            `translate(0,${altura})`
+        )
+
+.call(
+    d3.axisBottom(x)
+        .tickValues(casosPorAno.map(d => d.ano))
+        .tickFormat(d3.format("d"))
+);
+    eixoX.selectAll("text")
+        .style("font-size", "14px");
+
+    eixoX.append("text")
+
+        .attr("x", largura/2)
+
+        .attr("y",45)
+
+        .attr("fill","black")
+
+        .style("text-anchor","middle")
+
+        .text("Ano");
+
+
+        // Eixo Y
+    const eixoY = g.append("g")
+
+        .call(
+
+            d3.axisLeft(y)
+
+            .tickFormat(d=>d.toLocaleString("pt-BR"))
+
+        );
+    eixoY.selectAll("text")
+        .style("font-size", "14px");
+
+    eixoY.append("text")
+
+        .attr("transform","rotate(-90)")
+
+        .attr("x",-altura/2)
+
+        .attr("y",-60)
+
+        .attr("fill","black")
+
+        .style("text-anchor","middle")
+
+        .text("Casos");
+
+
+
+
+    // Formatação brasileira
+    const formatoNumero = d3.format(",");
+
+
+
+    // Área
+    g.append("path")
+
+        .datum(casosPorAno)
+
+        .attr("fill","#2563eb")
+
+        .attr("opacity",0.15)
+
+        .attr(
+
+            "d",
+
+            d3.area()
+
+                .curve(d3.curveMonotoneX)
+
+                .x(d=>x(d.ano))
+
+                .y0(altura)
+
+                .y1(d=>y(d.casos))
+
+        );
+
+
+
+
+
+    // Linha
+    const linha = g.append("path")
+
+        .datum(casosPorAno)
+
+        .attr("fill","none")
+
+        .attr("stroke","#2563eb")
+
+        .attr("stroke-width",3)
+
+        .attr(
+
+            "d",
+
+            d3.line()
+
+                .curve(d3.curveMonotoneX)
+
+                .x(d=>x(d.ano))
+
+                .y(d=>y(d.casos))
+
+        );
+
+
+
+    // animação da linha
+
+    const tamanhoLinha = linha.node().getTotalLength();
+
+
+    linha
+
+        .attr("stroke-dasharray", tamanhoLinha)
+
+        .attr("stroke-dashoffset", tamanhoLinha)
+
+        .transition()
+
+        .duration(1500)
+
+        .attr("stroke-dashoffset",0);
+
+
+
+
+
+    // Linha vertical de hover
+
+    const linhaHover = g.append("line")
+
+        .attr("class","linha-hover")
+
+        .attr("y1",0)
+
+        .attr("y2",altura)
+
+        .style("opacity",0);
+
+
+
+
+
+    // Pontos
+
+    g.selectAll(".ponto")
+
+        .data(casosPorAno)
+
+        .enter()
+
+        .append("circle")
+
+        .attr("class","ponto")
+
+        .attr("cx",d=>x(d.ano))
+
+        .attr("cy",d=>y(d.casos))
+
+        .attr("r",5)
+
+        .attr("fill","#2563eb")
+
+
+
+        .on("mouseover",function(event,d){
+
+
+            d3.select(this)
+
+                .transition()
+
+                .duration(200)
+
+                .attr("r",9);
+
+
+
+            linhaHover
+
+                .attr("x1",x(d.ano))
+
+                .attr("x2",x(d.ano))
+
+                .style("opacity",1);
+
+
+
+            tooltip
+
+                .style("opacity",1)
+
+                .html(`
+
+                    <strong>${d.ano}</strong>
+
+                    <br><br>
+
+                    Casos:
+
+                    <strong>
+
+                    ${d.casos.toLocaleString("pt-BR")}
+
+                    </strong>
+
+                `);
+
+
+        })
+
+
+        .on("mousemove",function(event){
+
+
+            tooltip
+
+                .style(
+
+                    "left",
+
+                    event.pageX + 15 + "px"
+
+                )
+
+                .style(
+
+                    "top",
+
+                    event.pageY + 15 + "px"
+
+                );
+
+
+        })
+
+
+        .on("mouseout",function(){
+
+
+            d3.select(this)
+
+                .transition()
+
+                .duration(200)
+
+                .attr("r",5);
+
+
+
+            linhaHover
+
+                .style("opacity",0);
+
+
+
+            tooltip
+
+                .style("opacity",0);
+
+
+        });
+
+
+    }
+
+    function desenharLinhaMortes(dadosLinha) {
+
+        const svg = d3.select("#mortes");
+
+        const width = +svg.attr("width");
+        const height = +svg.attr("height");
+
+        const margin = {
+            top: 50,
+            right: 40,
+            bottom: 50,
+            left: 70
+        };
+
+        svg.selectAll("*").remove();
+
+        const g = svg.append("g")
+            .attr("transform", `translate(${margin.left},${margin.top})`);
+
+        const largura = width - margin.left - margin.right;
+        const altura = height - margin.top - margin.bottom;
+
+
+        // Agrupa mortes por ano
+        const mortesPorAno = d3.rollups(
+
+            dadosLinha,
+
+            v => d3.sum(v, d => d.Mortes),
+
+            d => d.Ano
+
+        )
+        .map(d => ({
+            ano: d[0],
+            mortes: d[1]
+        }))
+        .sort((a, b) => a.ano - b.ano);
+
+
+        if (mortesPorAno.length === 0)
+            return;
+
+
+        const x = d3.scaleLinear()
+            .domain([
+                d3.min(mortesPorAno, d => d.ano),
+                d3.max(mortesPorAno, d => d.ano)
+            ])
+            .range([0, largura]);
+
+
+        const maxMortes = d3.max(mortesPorAno, d => d.mortes);
+
+        const y = d3.scaleLinear()
+            .domain([
+                0,
+                maxMortes === 0 ? 1 : maxMortes
+            ])
+            .nice()
+            .range([altura, 0]);
+
+
+        // Eixo X
+        const eixoX = g.append("g")
+            .attr("transform", `translate(0,${altura})`)
+        .call(
+            d3.axisBottom(x)
+                .tickValues(mortesPorAno.map(d => d.ano))
+                .tickFormat(d3.format("d"))
+        );
+
+        eixoX.selectAll("text")
+            .style("font-size", "14px");
+
+        eixoX.append("text")
+            .attr("x", largura / 2)
+            .attr("y", 45)
+            .attr("fill", "black")
+            .style("text-anchor", "middle")
+            .text("Ano");
+
+
+        // Eixo Y
+
+        const eixoY = g.append("g")
+            .call(
+                d3.axisLeft(y)
+                    .tickFormat(d => d.toLocaleString("pt-BR"))
+            );
+
+        eixoY.selectAll("text")
+            .style("font-size", "14px");
+
+        eixoY.append("text")
+            .attr("transform", "rotate(-90)")
+            .attr("x", -altura / 2)
+            .attr("y", -60)
+            .attr("fill", "black")
+            .style("text-anchor", "middle")
+            .text("Mortes");
+
+
+        // Área
+        g.append("path")
+            .datum(mortesPorAno)
+            .attr("fill", "#dc2626")
+            .attr("opacity", 0.15)
+            .attr(
+                "d",
+                d3.area()
+                    .curve(d3.curveMonotoneX)
+                    .x(d => x(d.ano))
+                    .y0(altura)
+                    .y1(d => y(d.mortes))
+            );
+
+
+        // Linha
+        const linha = g.append("path")
+            .datum(mortesPorAno)
+            .attr("fill", "none")
+            .attr("stroke", "#dc2626")
+            .attr("stroke-width", 3)
+            .attr(
+                "d",
+                d3.line()
+                    .curve(d3.curveMonotoneX)
+                    .x(d => x(d.ano))
+                    .y(d => y(d.mortes))
+            );
+
+
+        // Animação
+        const tamanhoLinha = linha.node().getTotalLength();
+
+        linha
+            .attr("stroke-dasharray", tamanhoLinha)
+            .attr("stroke-dashoffset", tamanhoLinha)
+            .transition()
+            .duration(1500)
+            .attr("stroke-dashoffset", 0);
+
+
+        // Linha vertical
+        const linhaHover = g.append("line")
+            .attr("y1", 0)
+            .attr("y2", altura)
+            .style("opacity", 0);
+
+
+        // Pontos
+        g.selectAll(".ponto")
+            .data(mortesPorAno)
+            .enter()
+            .append("circle")
+            .attr("cx", d => x(d.ano))
+            .attr("cy", d => y(d.mortes))
+            .attr("r", 5)
+            .attr("fill", "#dc2626")
+
+            .on("mouseover", function(event, d) {
+
+                d3.select(this)
+                    .transition()
+                    .duration(200)
+                    .attr("r", 9);
+
+                linhaHover
+                    .attr("x1", x(d.ano))
+                    .attr("x2", x(d.ano))
+                    .style("opacity", 1);
+
+                tooltip
+                    .style("opacity", 1)
+                    .html(`
+                        <strong>${d.ano}</strong>
+                        <br><br>
+                        Mortes:
+                        <strong>${d.mortes.toLocaleString("pt-BR")}</strong>
+                    `);
+
+            })
+
+            .on("mousemove", function(event) {
+
+                tooltip
+                    .style("left", (event.pageX + 15) + "px")
+                    .style("top", (event.pageY + 15) + "px");
+
+            })
+
+            .on("mouseout", function() {
+
+                d3.select(this)
+                    .transition()
+                    .duration(200)
+                    .attr("r", 5);
+
+                linhaHover.style("opacity", 0);
+
+                tooltip.style("opacity", 0);
+
+            });
+
+    }
 
 </script>
 
