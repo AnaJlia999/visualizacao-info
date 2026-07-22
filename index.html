@@ -1,1224 +1,145 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Saúde Pública e Epidemilogia</title>
-
-    <link rel="stylesheet" href="style.css">
-
-    <link href="https://maxcdn.bootstrapcdn.com/font-awesome/4.3.0/css/font-awesome.min.css" rel="stylesheet">
-
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
-
-    <script src="https://d3js.org/d3.v7.min.js"></script>
-    <script src="https://d3js.org/d3-scale-chromatic.v1.min.js"></script>
-    <script src="https://d3js.org/d3-geo-projection.v2.min.js"></script>
-
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard de Cobertura Vacinal</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/font-awesome/4.3.0/css/font-awesome.min.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script src="https://d3js.org/d3-scale-chromatic.v3.min.js"></script>
 </head>
-
 <body>
-
-<div class="container-fluid mt-4">
-
+  <div class="container-fluid dashboard-container">
     <div class="row">
-
-        <!-- FILTROS -->
-        <div class="col-md-2">
-
-            <div class="grid p-3 shadow-sm h-100">
-
-                <h2 class="grid-title">
-                    <i class="fa fa-filter"></i> Filtros
-                </h2>
-
-                <hr>
-
-                <h5>Doenças</h5>
-
-                <select id="filtroDoenca" class="form-control">
-                    <option selected>Selecione uma doença</option>
-                </select>
-
-                <br>
-
-                <h5>Estado</h5>
-
-                <select id="filtroEstado" class="form-control">
-                    <option selected>Selecione um estado</option>
-                </select>
-
-                <br>
-
-                <h5>Período</h5>
-
-                <div class="row">
-
-                    <div class="col-6">
-
-                        <label>Ano inicial</label>
-
-                        <select id="anoInicial" class="form-control"></select>
-
-                    </div>
-
-                    <div class="col-6">
-
-                        <label>Ano final</label>
-
-                        <select id="anoFinal" class="form-control"></select>
-
-                    </div>
-
-                </div>
-
+      <aside class="col-xl-2 col-lg-3 col-md-12 mb-4">
+        <div class="card shadow-sm painel-filtros">
+          <div class="card-header"><i class="fa fa-filter"></i> Filtros</div>
+          <div class="card-body">
+            <div class="form-group">
+              <label for="filtroVacina">Vacina</label>
+              <select id="filtroVacina" class="form-control"></select>
             </div>
 
+            <div class="form-group">
+              <label for="filtroEstado">Estado analisado</label>
+              <select id="filtroEstado" class="form-control"></select>
+              <small class="form-text text-muted">
+                Afeta a evolução e o resumo. O mapa, o ranking e o heatmap continuam nacionais.
+              </small>
+            </div>
+
+            <h6 class="titulo-periodo">Período</h6>
+            <div class="row">
+              <div class="col-6">
+                <label for="anoInicial">Inicial</label>
+                <select id="anoInicial" class="form-control"></select>
+              </div>
+              <div class="col-6">
+                <label for="anoFinal">Final</label>
+                <select id="anoFinal" class="form-control"></select>
+              </div>
+            </div>
+
+            <button id="botaoLimpar" type="button" class="btn btn-outline-secondary btn-block mt-4">
+              <i class="fa fa-refresh"></i> Limpar filtros
+            </button>
+          </div>
         </div>
 
-        <!-- CONTEÚDO -->
-        <div class="col-md-10">
-
-            <!-- PRIMEIRA LINHA -->
-            <div class="row mb-4">
-
-                <!-- MAPA -->
-                <div class="col-md-6">
-
-                    <div class="card shadow-sm">
-
-                        <div class="card-header">
-                            Mapa de Incidência - Brasil
-                        </div>
-
-                        <div class="card-body text-center">
-
-                            <svg id="mapa_brasil"
-                                 width="500"
-                                 height="400">
-                            </svg>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-                <!-- CASOS -->
-                <div class="col-md-6">
-
-                    <div class="card shadow-sm">
-
-                        <div class="card-header">
-                            Linha do Tempo - Casos
-                        </div>
-
-                        <div class="card-body text-center">
-
-                            <svg id="linha_tempo"
-                                 width="500"
-                                 height="400">
-                            </svg>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
+        <div class="card shadow-sm mt-4">
+          <div class="card-header"><i class="fa fa-bar-chart"></i> Resumo</div>
+          <div class="card-body painel-resumo">
+            <div class="indicador">
+              <i class="fa fa-medkit text-primary"></i>
+              <div>
+                <span>Doses aplicadas</span>
+                <strong id="totalDoses">0</strong>
+              </div>
             </div>
-
-<!-- SEGUNDA LINHA -->
-<div class="row">
-
-    <!-- MORTES -->
-    <div class="col-md-6">
-
-        <div class="card shadow-sm">
-
-            <div class="card-header">
-                Número de Mortes
+            <hr>
+            <div class="indicador">
+              <i class="fa fa-percent text-success"></i>
+              <div>
+                <span>Cobertura média</span>
+                <strong id="coberturaMedia">0%</strong>
+              </div>
             </div>
-
-            <div class="card-body text-center">
-
-                <svg id="mortes"
-                     width="500"
-                     height="400">
-                </svg>
-
+            <hr>
+            <div class="indicador">
+              <i class="fa fa-map-marker text-danger"></i>
+              <div>
+                <span>Maior cobertura nacional</span>
+                <strong id="maiorCoberturaEstado">-</strong>
+                <small id="maiorCoberturaValor">-</small>
+              </div>
             </div>
-
+          </div>
         </div>
+      </aside>
 
+      <main class="col-xl-10 col-lg-9 col-md-12">
+        <div class="row">
+          <div class="col-xl-6 mb-4">
+            <div class="card shadow-sm grafico-card">
+              <div class="card-header">
+                Mapa de Cobertura Vacinal
+                <span class="subtitulo-grafico">Comparação nacional</span>
+              </div>
+              <div class="card-body">
+                <svg id="mapaBrasil" viewBox="0 0 600 430" preserveAspectRatio="xMidYMid meet"></svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-xl-6 mb-4">
+            <div class="card shadow-sm grafico-card">
+              <div class="card-header">
+                Evolução da Cobertura Vacinal
+                <span id="subtituloLinha" class="subtitulo-grafico">Brasil</span>
+              </div>
+              <div class="card-body">
+                <svg id="linhaCobertura" viewBox="0 0 600 430" preserveAspectRatio="xMidYMid meet"></svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-xl-6 mb-4">
+            <div class="card shadow-sm grafico-card">
+              <div class="card-header">
+                Ranking de Cobertura por Estado
+                <span class="subtitulo-grafico">Comparação nacional</span>
+              </div>
+              <div class="card-body">
+                <svg id="rankingEstados" viewBox="0 0 600 430" preserveAspectRatio="xMidYMid meet"></svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-xl-6 mb-4">
+            <div class="card shadow-sm grafico-card heatmap-card">
+              <div class="card-header">
+                Cobertura por Ano e Estado
+                <span class="subtitulo-grafico">Comparação nacional</span>
+              </div>
+              <div class="card-body heatmap-container">
+                <svg id="heatmapCobertura" viewBox="0 0 900 620" preserveAspectRatio="xMinYMid meet"></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
     </div>
-
-    <!-- Casos × Cobertura Vacinal -->
-    <div class="col-md-6">
-
-        <div class="card shadow-sm h-100">
-
-            <div class="card-header">
-                Casos × Cobertura Vacinal
-            </div>
-
-
-        </div>
-
-    </div>
-
-</div>
-
-<div id="tooltip" class="tooltip"></div>
-
-
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-
-<script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js"></script>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.min.js"></script>
-
-
-
-<script>
-    let dados;
-    let brasil;
-
-    const svg = d3.select("#mapa_brasil"),
-        width = +svg.attr("width"),
-        height = +svg.attr("height");
-
-    const projection = d3.geoMercator()
-        .center([-54, -15])
-        .scale(600)
-        .translate([width / 2, height / 2]);
-
-    const path = d3.geoPath()
-        .projection(projection);
-
-    Promise.all([
-
-        d3.dsv(";", "doencas.csv", function(d){
-            d.Ano = +d.Ano;
-            d.Casos = +d.Casos;
-            d.Mortes = +d.Mortes;
-            d.Populacao = +d.Populacao;
-            d.Taxa_Incidencia_100mil = +d.Taxa_Incidencia_100mil;
-
-            return d;
-
-        }),
-
-        d3.json("https://raw.githubusercontent.com/codeforamerica/click_that_hood/master/public/data/brazil-states.geojson")
-
-    ]).then(function([csv, geo]){
-
-        dados = csv;
-        brasil = geo;
-
-        popularFiltros();
-
-        desenharMapa(dados);
-
-        d3.selectAll("select")
-            .on("change", atualizarDashboard);
-
-    })
-    .catch(function(error){
-
-        console.error(error);
-
-    });
-
-
-    function popularFiltros(){
-
-        const doencas = [...new Set(dados.map(d => d.Doenca))].sort();
-
-        const estados = [...new Set(dados.map(d => d.Estado))].sort();
-
-        const anos = [...new Set(dados.map(d => d.Ano))].sort();
-
-        d3.select("#filtroDoenca")
-            .append("option")
-            .text("Todas");
-
-        doencas.forEach(function(d){
-
-            d3.select("#filtroDoenca")
-                .append("option")
-                .attr("value", d)
-                .text(d);
-
-        });
-
-        d3.select("#filtroEstado")
-            .append("option")
-            .text("Todos");
-
-        estados.forEach(function(d){
-
-            d3.select("#filtroEstado")
-                .append("option")
-                .attr("value", d)
-                .text(d);
-
-        });
-
-        anos.forEach(function(ano){
-
-            d3.select("#anoInicial")
-                .append("option")
-                .attr("value", ano)
-                .text(ano);
-
-            d3.select("#anoFinal")
-                .append("option")
-                .attr("value", ano)
-                .text(ano);
-
-        });
-
-        d3.select("#anoInicial").property("value", anos[0]);
-        d3.select("#anoFinal").property("value", anos[anos.length-1]);
-
-    }
-
-    function obterFiltros(){
-
-        let anoInicial = +d3.select("#anoInicial").property("value");
-        let anoFinal = +d3.select("#anoFinal").property("value");
-
-        if (anoInicial > anoFinal) {
-            anoFinal = anoInicial;
-            d3.select("#anoFinal").property("value", anoFinal);
-        }
-
-        return {
-            doenca: d3.select("#filtroDoenca").property("value"),
-            estado: d3.select("#filtroEstado").property("value"),
-            anoInicial: anoInicial,
-            anoFinal: anoFinal
-        };
-
-    }
-
-    function atualizarDashboard(){
-
-        const filtros = obterFiltros();
-
-        atualizarMapa(filtros);
-
-        atualizarLinhaTempo(filtros);
-        // atualizarGraficoBarras(filtros);
-        // atualizarPainelEstatistico(filtros);
-
-    }
-
-
-    function atualizarMapa(filtros){
-
-        const filtrado = dados.filter(function(d){
-
-            return (filtros.doenca === "Todas" || d.Doenca === filtros.doenca) &&
-                d.Ano >= filtros.anoInicial &&
-                d.Ano <= filtros.anoFinal;
-
-        });
-
-        desenharMapa(filtrado);
-
-    }
-
-    function desenharMapa(dadosMapa){
-
-        svg.selectAll("*").remove();
-
-
-        // Calcula incidência média por estado
-        const incidencia = d3.rollup(
-
-            dadosMapa,
-
-            v => d3.mean(v, d => d.Taxa_Incidencia_100mil),
-
-            d => d.Estado
-
-        );
-
-
-        // Calcula total de mortes por estado
-        const mortes = d3.rollup(
-
-            dadosMapa,
-
-            v => d3.sum(v, d => d.Mortes),
-
-            d => d.Estado
-
-        );
-
-
-        const valores = Array.from(incidencia.values());
-
-
-        const colorScale = d3.scaleQuantize()
-
-            .domain([
-
-                d3.min(valores),
-
-                d3.max(valores)
-
-            ])
-
-            .range(d3.schemeReds[7]);
-
-
-
-        const tooltip = d3.select("#tooltip");
-
-
-
-        svg.append("g")
-
-            .selectAll("path")
-
-            .data(brasil.features)
-
-            .enter()
-
-            .append("path")
-
-            .attr("class", "estado")
-
-            .attr("d", path)
-
-            .attr("stroke", "#fff")
-
-            .attr("stroke-width", 1)
-
-
-            .attr("fill", function(d){
-
-
-                const valor = incidencia.get(d.properties.name);
-
-
-                if(valor == null){
-
-                    return "#e5e5e5";
-
-                }
-
-
-                return colorScale(valor);
-
-
-            })
-
-
-            // Mouse entrou no estado
-            .on("mouseover", function(event, d){
-
-
-                const nomeEstado = d.properties.name;
-
-
-                const valorIncidencia = incidencia.get(nomeEstado);
-
-
-                const valorMortes = mortes.get(nomeEstado);
-
-
-
-                tooltip
-
-                    .style("opacity", 1)
-
-                    .html(`
-
-                        <strong>${nomeEstado}</strong>
-
-                        <br><br>
-
-                        <b>Incidência:</b>
-
-                        <br>
-
-                        ${
-                            valorIncidencia != null
-
-                            ? valorIncidencia.toFixed(2) + 
-                            " casos / 100 mil habitantes"
-
-                            : "Sem dados"
-
-                        }
-
-
-                        <br><br>
-
-
-                        <b>Mortes:</b>
-
-                        <br>
-
-                        ${
-                            valorMortes != null
-
-                            ? valorMortes.toLocaleString("pt-BR")
-
-                            : "Sem dados"
-
-                        }
-
-
-                    `);
-
-
-
-                // destaca o estado
-
-                d3.select(this)
-
-                    .attr("stroke", "#000")
-
-                    .attr("stroke-width", 2);
-
-
-
-            })
-
-
-            // movimenta tooltip
-
-            .on("mousemove", function(event){
-
-
-                tooltip
-
-                    .style(
-
-                        "left",
-
-                        (event.pageX + 15) + "px"
-
-                    )
-
-                    .style(
-
-                        "top",
-
-                        (event.pageY + 15) + "px"
-
-                    );
-
-
-            })
-
-
-            // saiu do estado
-
-            .on("mouseout", function(){
-
-
-                tooltip
-
-                    .style("opacity", 0);
-
-
-
-                d3.select(this)
-
-                    .attr("stroke", "#fff")
-
-                    .attr("stroke-width", 1);
-
-
-            });
-
-
-
-        // Legenda
-
-        const legenda = svg.append("g")
-
-            .attr("transform", "translate(20,250)");
-
-
-
-        const cores = colorScale.range();
-
-
-
-        cores.forEach(function(cor, i){
-
-
-            legenda.append("rect")
-
-                .attr("x", 0)
-
-                .attr("y", i * 25)
-
-                .attr("width", 18)
-
-                .attr("height", 18)
-
-                .attr("fill", cor)
-
-                .attr("stroke", "#999");
-
-
-
-            const faixa = colorScale.invertExtent(cor);
-
-
-
-            legenda.append("text")
-
-                .attr("x", 28)
-
-                .attr("y", i * 25 + 13)
-
-                .style("font-size", "12px")
-
-                .text(
-
-                    Math.round(faixa[0]) +
-
-                    " - " +
-
-                    Math.round(faixa[1])
-
-                );
-
-
-        });
-
-
-    }
-
-    function atualizarLinhaTempo(filtros){
-
-
-        const filtrado = dados.filter(function(d){
-
-
-            return (
-
-                (filtros.estado === "Todos" ||
-                d.Estado === filtros.estado)
-
-                &&
-
-                (filtros.doenca === "Todas" ||
-                d.Doenca === filtros.doenca)
-
-            );
-
-
-        });
-
-
-
-        desenharLinhaTempo(filtrado);
-        desenharLinhaMortes(filtrado)
-
-    }
-    
-    function desenharLinhaTempo(dadosLinha){
-
-
-        const svg = d3.select("#linha_tempo");
-
-
-        const width = +svg.attr("width");
-
-        const height = +svg.attr("height");
-
-
-        const margin = {
-            top: 50,
-            right: 40,
-            bottom: 50,
-            left: 70
-        };
-
-
-        svg.selectAll("*").remove();
-
-
-
-        const g = svg.append("g")
-
-            .attr(
-                "transform",
-                `translate(${margin.left},${margin.top})`
-            );
-
-
-
-        const largura = width - margin.left - margin.right;
-
-        const altura = height - margin.top - margin.bottom;
-
-
-
-        // Agrupar casos por ano
-
-        const casosPorAno = d3.rollups(
-
-            dadosLinha,
-
-            v => d3.sum(v, d => d.Casos),
-
-            d => d.Ano
-
-        )
-
-        .map(d => ({
-
-            ano: d[0],
-
-            casos: d[1]
-
-        }))
-
-        .sort((a,b)=>a.ano-b.ano);
-
-
-
-        if(casosPorAno.length === 0)
-            return;
-
-
-
-        // Escala X
-
-        const x = d3.scaleLinear()
-
-            .domain([
-
-                d3.min(casosPorAno,d=>d.ano),
-
-                d3.max(casosPorAno,d=>d.ano)
-
-            ])
-
-            .range([0,largura]);
-
-
-
-        // Escala Y
-
-        const y = d3.scaleLinear()
-
-            .domain([
-
-                0,
-
-                d3.max(casosPorAno,d=>d.casos)
-
-            ])
-
-            .nice()
-
-            .range([altura,0]);
-
-
-
-
-        // Eixo X
-
-    const eixoX = g.append("g")
-
-        .attr(
-            "transform",
-            `translate(0,${altura})`
-        )
-
-.call(
-    d3.axisBottom(x)
-        .tickValues(casosPorAno.map(d => d.ano))
-        .tickFormat(d3.format("d"))
-);
-    eixoX.selectAll("text")
-        .style("font-size", "14px");
-
-    eixoX.append("text")
-
-        .attr("x", largura/2)
-
-        .attr("y",45)
-
-        .attr("fill","black")
-
-        .style("text-anchor","middle")
-
-        .text("Ano");
-
-
-        // Eixo Y
-    const eixoY = g.append("g")
-
-        .call(
-
-            d3.axisLeft(y)
-
-            .tickFormat(d=>d.toLocaleString("pt-BR"))
-
-        );
-    eixoY.selectAll("text")
-        .style("font-size", "14px");
-
-    eixoY.append("text")
-
-        .attr("transform","rotate(-90)")
-
-        .attr("x",-altura/2)
-
-        .attr("y",-60)
-
-        .attr("fill","black")
-
-        .style("text-anchor","middle")
-
-        .text("Casos");
-
-
-
-
-    // Formatação brasileira
-    const formatoNumero = d3.format(",");
-
-
-
-    // Área
-    g.append("path")
-
-        .datum(casosPorAno)
-
-        .attr("fill","#2563eb")
-
-        .attr("opacity",0.15)
-
-        .attr(
-
-            "d",
-
-            d3.area()
-
-                .curve(d3.curveMonotoneX)
-
-                .x(d=>x(d.ano))
-
-                .y0(altura)
-
-                .y1(d=>y(d.casos))
-
-        );
-
-
-
-
-
-    // Linha
-    const linha = g.append("path")
-
-        .datum(casosPorAno)
-
-        .attr("fill","none")
-
-        .attr("stroke","#2563eb")
-
-        .attr("stroke-width",3)
-
-        .attr(
-
-            "d",
-
-            d3.line()
-
-                .curve(d3.curveMonotoneX)
-
-                .x(d=>x(d.ano))
-
-                .y(d=>y(d.casos))
-
-        );
-
-
-
-    // animação da linha
-
-    const tamanhoLinha = linha.node().getTotalLength();
-
-
-    linha
-
-        .attr("stroke-dasharray", tamanhoLinha)
-
-        .attr("stroke-dashoffset", tamanhoLinha)
-
-        .transition()
-
-        .duration(1500)
-
-        .attr("stroke-dashoffset",0);
-
-
-
-
-
-    // Linha vertical de hover
-
-    const linhaHover = g.append("line")
-
-        .attr("class","linha-hover")
-
-        .attr("y1",0)
-
-        .attr("y2",altura)
-
-        .style("opacity",0);
-
-
-
-
-
-    // Pontos
-
-    g.selectAll(".ponto")
-
-        .data(casosPorAno)
-
-        .enter()
-
-        .append("circle")
-
-        .attr("class","ponto")
-
-        .attr("cx",d=>x(d.ano))
-
-        .attr("cy",d=>y(d.casos))
-
-        .attr("r",5)
-
-        .attr("fill","#2563eb")
-
-
-
-        .on("mouseover",function(event,d){
-
-
-            d3.select(this)
-
-                .transition()
-
-                .duration(200)
-
-                .attr("r",9);
-
-
-
-            linhaHover
-
-                .attr("x1",x(d.ano))
-
-                .attr("x2",x(d.ano))
-
-                .style("opacity",1);
-
-
-
-            tooltip
-
-                .style("opacity",1)
-
-                .html(`
-
-                    <strong>${d.ano}</strong>
-
-                    <br><br>
-
-                    Casos:
-
-                    <strong>
-
-                    ${d.casos.toLocaleString("pt-BR")}
-
-                    </strong>
-
-                `);
-
-
-        })
-
-
-        .on("mousemove",function(event){
-
-
-            tooltip
-
-                .style(
-
-                    "left",
-
-                    event.pageX + 15 + "px"
-
-                )
-
-                .style(
-
-                    "top",
-
-                    event.pageY + 15 + "px"
-
-                );
-
-
-        })
-
-
-        .on("mouseout",function(){
-
-
-            d3.select(this)
-
-                .transition()
-
-                .duration(200)
-
-                .attr("r",5);
-
-
-
-            linhaHover
-
-                .style("opacity",0);
-
-
-
-            tooltip
-
-                .style("opacity",0);
-
-
-        });
-
-
-    }
-
-    function desenharLinhaMortes(dadosLinha) {
-
-        const svg = d3.select("#mortes");
-
-        const width = +svg.attr("width");
-        const height = +svg.attr("height");
-
-        const margin = {
-            top: 50,
-            right: 40,
-            bottom: 50,
-            left: 70
-        };
-
-        svg.selectAll("*").remove();
-
-        const g = svg.append("g")
-            .attr("transform", `translate(${margin.left},${margin.top})`);
-
-        const largura = width - margin.left - margin.right;
-        const altura = height - margin.top - margin.bottom;
-
-
-        // Agrupa mortes por ano
-        const mortesPorAno = d3.rollups(
-
-            dadosLinha,
-
-            v => d3.sum(v, d => d.Mortes),
-
-            d => d.Ano
-
-        )
-        .map(d => ({
-            ano: d[0],
-            mortes: d[1]
-        }))
-        .sort((a, b) => a.ano - b.ano);
-
-
-        if (mortesPorAno.length === 0)
-            return;
-
-
-        const x = d3.scaleLinear()
-            .domain([
-                d3.min(mortesPorAno, d => d.ano),
-                d3.max(mortesPorAno, d => d.ano)
-            ])
-            .range([0, largura]);
-
-
-        const maxMortes = d3.max(mortesPorAno, d => d.mortes);
-
-        const y = d3.scaleLinear()
-            .domain([
-                0,
-                maxMortes === 0 ? 1 : maxMortes
-            ])
-            .nice()
-            .range([altura, 0]);
-
-
-        // Eixo X
-        const eixoX = g.append("g")
-            .attr("transform", `translate(0,${altura})`)
-        .call(
-            d3.axisBottom(x)
-                .tickValues(mortesPorAno.map(d => d.ano))
-                .tickFormat(d3.format("d"))
-        );
-
-        eixoX.selectAll("text")
-            .style("font-size", "14px");
-
-        eixoX.append("text")
-            .attr("x", largura / 2)
-            .attr("y", 45)
-            .attr("fill", "black")
-            .style("text-anchor", "middle")
-            .text("Ano");
-
-
-        // Eixo Y
-
-        const eixoY = g.append("g")
-            .call(
-                d3.axisLeft(y)
-                    .tickFormat(d => d.toLocaleString("pt-BR"))
-            );
-
-        eixoY.selectAll("text")
-            .style("font-size", "14px");
-
-        eixoY.append("text")
-            .attr("transform", "rotate(-90)")
-            .attr("x", -altura / 2)
-            .attr("y", -60)
-            .attr("fill", "black")
-            .style("text-anchor", "middle")
-            .text("Mortes");
-
-
-        // Área
-        g.append("path")
-            .datum(mortesPorAno)
-            .attr("fill", "#dc2626")
-            .attr("opacity", 0.15)
-            .attr(
-                "d",
-                d3.area()
-                    .curve(d3.curveMonotoneX)
-                    .x(d => x(d.ano))
-                    .y0(altura)
-                    .y1(d => y(d.mortes))
-            );
-
-
-        // Linha
-        const linha = g.append("path")
-            .datum(mortesPorAno)
-            .attr("fill", "none")
-            .attr("stroke", "#dc2626")
-            .attr("stroke-width", 3)
-            .attr(
-                "d",
-                d3.line()
-                    .curve(d3.curveMonotoneX)
-                    .x(d => x(d.ano))
-                    .y(d => y(d.mortes))
-            );
-
-
-        // Animação
-        const tamanhoLinha = linha.node().getTotalLength();
-
-        linha
-            .attr("stroke-dasharray", tamanhoLinha)
-            .attr("stroke-dashoffset", tamanhoLinha)
-            .transition()
-            .duration(1500)
-            .attr("stroke-dashoffset", 0);
-
-
-        // Linha vertical
-        const linhaHover = g.append("line")
-            .attr("y1", 0)
-            .attr("y2", altura)
-            .style("opacity", 0);
-
-
-        // Pontos
-        g.selectAll(".ponto")
-            .data(mortesPorAno)
-            .enter()
-            .append("circle")
-            .attr("cx", d => x(d.ano))
-            .attr("cy", d => y(d.mortes))
-            .attr("r", 5)
-            .attr("fill", "#dc2626")
-
-            .on("mouseover", function(event, d) {
-
-                d3.select(this)
-                    .transition()
-                    .duration(200)
-                    .attr("r", 9);
-
-                linhaHover
-                    .attr("x1", x(d.ano))
-                    .attr("x2", x(d.ano))
-                    .style("opacity", 1);
-
-                tooltip
-                    .style("opacity", 1)
-                    .html(`
-                        <strong>${d.ano}</strong>
-                        <br><br>
-                        Mortes:
-                        <strong>${d.mortes.toLocaleString("pt-BR")}</strong>
-                    `);
-
-            })
-
-            .on("mousemove", function(event) {
-
-                tooltip
-                    .style("left", (event.pageX + 15) + "px")
-                    .style("top", (event.pageY + 15) + "px");
-
-            })
-
-            .on("mouseout", function() {
-
-                d3.select(this)
-                    .transition()
-                    .duration(200)
-                    .attr("r", 5);
-
-                linhaHover.style("opacity", 0);
-
-                tooltip.style("opacity", 0);
-
-            });
-
-    }
-
-</script>
-
-
+  </div>
+
+  <div id="tooltip" class="tooltip-dashboard"></div>
+
+  <script src="js/utils.js"></script>
+  <script src="js/filtros.js"></script>
+  <script src="js/mapa.js"></script>
+  <script src="js/graficos.js"></script>
+  <script src="js/heatmap.js"></script>
+  <script src="js/main.js"></script>
 </body>
 </html>

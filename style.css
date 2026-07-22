@@ -1,94 +1,126 @@
 body {
-    margin: 20px;
-    background: #eee;
-    font-family: Arial, Helvetica, sans-serif;
+  background: #f5f7fb;
+  color: #253047;
+  font-family: Arial, Helvetica, sans-serif;
 }
-
-.grid {
-    width: 100%;        
-    background: #fff;
-    border-radius: 8px;
-    padding: 20px;
-    box-shadow: 0 2px 10px rgba(0,0,0,.1);
+.dashboard-container {
+  padding-top: 24px;
+  padding-bottom: 30px;
 }
-
-.grid-title {
-    margin: 0;
-    font-size: 28px;
-    font-weight: bold;
-    color: #333;
+.card {
+  border: none;
+  border-radius: 10px;
 }
-
-.grid hr {
-    margin: 15px 0;
+.card-header {
+  background: #fff;
+  border-bottom: 1px solid #e7eaf0;
+  border-radius: 10px 10px 0 0 !important;
+  font-size: 16px;
+  font-weight: 600;
+  padding: 14px 18px;
 }
-
-h5 {
-    margin-top: 20px;
-    margin-bottom: 10px;
-    font-size: 17px;
-    color: #555;
+.painel-filtros {
+  position: sticky;
+  top: 20px;
 }
-
-.form-control {
-    width: 80%;
-    height: 45px;
-    font-size: 15px;
+.painel-filtros label,
+.titulo-periodo {
+  color: #5d6678;
+  font-size: 13px;
+  font-weight: 600;
 }
-
-.padding {
-    height: 25px;
+.titulo-periodo {
+  margin-top: 24px;
 }
-.tooltip {
-    position: absolute;
-    background: white;
-    border: 1px solid #ccc;
-    border-radius: 8px;
-    padding: 10px;
-    box-shadow: 0px 2px 8px rgba(0,0,0,0.2);
-    pointer-events: none;
-    opacity: 0;
-    font-family: Arial;
-    font-size: 14px;
+.grafico-card {
+  min-height: 495px;
 }
-
-.estado {
-    cursor: pointer;
+.heatmap-card {
+  min-height: 665px;
 }
-.linha-hover {
-    stroke: #777;
-    stroke-width: 1;
-    stroke-dasharray: 4;
+.grafico-card .card-body {
+  overflow: hidden;
+  padding: 10px;
 }
-
-.ponto-hover {
-    stroke: white;
-    stroke-width: 2;
+.grafico-card svg {
+  display: block;
+  height: auto;
+  width: 100%;
 }
-
-.estatistica{
-    display:flex;
-    align-items:center;
-    gap:10px;
-    margin-bottom:12px;
+.heatmap-container {
+  overflow-x: auto !important;
 }
-
-.estatistica i{
-    width:35px;
-    font-size:24px;
+#heatmapCobertura {
+  min-width: 720px;
 }
-
-.estatistica h3{
-    margin:0;
-    font-size:24px;
+.tooltip-dashboard {
+  background: rgba(22, 30, 46, 0.96);
+  border-radius: 7px;
+  color: #fff;
+  font-size: 13px;
+  opacity: 0;
+  padding: 12px 15px;
+  pointer-events: none;
+  position: absolute;
+  z-index: 9999;
 }
-
-.estatistica h4,
-.estatistica h5{
-    margin:0;
-    font-size:18px;
+.eixo text {
+  fill: #586174;
+  font-size: 12px;
 }
-
-.estatistica small{
-    font-size:12px;
+.eixo path,
+.eixo line {
+  stroke: #cfd5df;
+}
+.titulo-eixo {
+  fill: #3f4859;
+  font-size: 14px;
+  font-weight: 600;
+}
+.sem-dados {
+  fill: #7d8594;
+  font-size: 16px;
+  text-anchor: middle;
+}
+.subtitulo-grafico {
+  color: #7a8495;
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 3px;
+}
+.indicador {
+  align-items: center;
+  display: flex;
+  gap: 13px;
+}
+.indicador i {
+  font-size: 27px;
+  text-align: center;
+  width: 32px;
+}
+.indicador div {
+  display: flex;
+  flex-direction: column;
+}
+.indicador span {
+  color: #777f8d;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.indicador strong {
+  color: #253047;
+  font-size: 21px;
+}
+.indicador small {
+  color: #6b7382;
+}
+.celula-heatmap {
+  cursor: pointer;
+}
+@media (max-width: 1199px) {
+  .painel-filtros {
+    position: static;
+  }
 }
